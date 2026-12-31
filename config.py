@@ -77,7 +77,9 @@ class Cfg:
 
     # ---- Costes (backtest y sizing) ----
     TAKER_FEE = _f("TAKER_FEE", 0.0005)           # 0.05% BingX contracts
+    MAKER_FEE = _f("MAKER_FEE", 0.0002)           # 0.02% ordenes limite
     SLIPPAGE = _f("SLIPPAGE", 0.0005)             # 0.05%
+    LIMIT_OFFSET_ATR = _f("LIMIT_OFFSET_ATR", 0.1)  # offset de la limit sugerida
 
     # ---- Aprendizaje ----
     LEARNING_ENABLED = _b("LEARNING_ENABLED", True)

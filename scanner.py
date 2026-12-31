@@ -298,12 +298,17 @@ class Scanner:
         adx = f"{plan.adx:.1f}" if plan.adx is not None else "n/d"
         hora = time.strftime("%Y-%m-%d %H:%M", time.gmtime(plan.bar_time / 1000))
         rr = plan.r_multiple(plan.tp2)
+        limit = (plan.entry - cfg.LIMIT_OFFSET_ATR * plan.atr
+                 if plan.side == "LONG"
+                 else plan.entry + cfg.LIMIT_OFFSET_ATR * plan.atr)
         lines = [
             f"{medal} <b>TOP {rank} — 15M PRO {arrow} {plan.side}</b> — {plan.symbol}",
             f"Score: <b>{plan.score:.1f}</b>/100 (min {cfg.MIN_SCORE:.0f})",
             f"Timeframe: {cfg.INTERVAL} | vela {hora} UTC",
             "",
             f"Entrada: <code>{plan.entry:.6f}</code>",
+            f"Limit maker sugerida: <code>{limit:.6f}</code> "
+            f"(recorta ~60% el coste por vuelta)",
             f"Stop Loss: <code>{plan.stop:.6f}</code> ({-plan.r_multiple(plan.stop):.2f}R)",
             f"TP1: <code>{plan.tp1:.6f}</code> (+{plan.r_multiple(plan.tp1):.2f}R)",
             f"TP2: <code>{plan.tp2:.6f}</code> (+{rr:.2f}R)",

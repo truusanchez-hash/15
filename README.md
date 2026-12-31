@@ -23,8 +23,9 @@ para que verifiques cualquier cambio de parámetros ANTES de arriesgar dinero.
 >
 > **Conclusión honesta**: en 15m, los costes de ida y vuelta (~0.2%) se comen
 > la ventaja bruta de esta familia de estrategias. El bot está construido y
-> probado técnicamente (45/45 tests + smoke test contra la API real), pero
-> **NO actives `TRADE_ENABLED=true` basándote en este README**.
+> probado técnicamente (57/57 tests + smoke test contra la API real +
+> matemática verificada en `maths.py`), pero **NO actives
+> `TRADE_ENABLED=true` basándote en este README**.
 >
 > Recomendaciones reales:
 > 1. Úsalo en **modo señales** (`TRADE_ENABLED=false`, no requiere API keys).
@@ -49,6 +50,7 @@ bingx-15m-pro/
 ├── learning.py      # aprendizaje: diario, resolución de outcomes, adaptación
 ├── utbot.py         # UT Bot: trailing ATR (Wilder) + cruces
 ├── indicators.py    # EMA, SMA, RMA, ATR, RSI, ADX, resample (Python puro)
+├── maths.py         # EV, win-rate equilibrio, Kelly, muestras, IC 95%
 ├── risk.py          # sizing por % de riesgo y margen con leverage
 ├── backtest.py      # CLI: backtest con costes y validación 70/30
 ├── bingx.py         # API BingX: pública + firmada (HMAC-SHA256), paginación
@@ -56,7 +58,7 @@ bingx-15m-pro/
 ├── config.py        # configuración por variables de entorno
 ├── smoke_test.py    # prueba de humo contra la API real
 ├── INVESTIGACION.md # límites de la API, sweeps y experimentos (datos reales)
-├── tests/           # 45 unit tests
+├── tests/           # 57 unit tests
 ├── Dockerfile       # imagen para Railway
 ├── requirements.txt
 └── .env.example     # plantilla de configuración
@@ -75,13 +77,16 @@ resuelve qué pasó con cada señal que envió.
    misma vela, gana el STOP (conservador).
 3. **Estadísticas**: win rate, avg R y PF globales y por lado, tramo de score
    y hora UTC.
-4. **Adaptación conservadora** (con mínimo de muestras):
+4. **Adaptación conservadora** (con mínimo de muestras y **puerta de
+   significancia estadística**: solo adapta si el R medio del grupo es
+   distinguible de 0 con IC 95%):
    - avg R global < 0 con ≥20 ops resueltas → sube `MIN_SCORE` +5 (tope 85).
      **Nunca lo baja automáticamente.**
    - Un lado con avg R < 0 (≥15 ops) mientras el otro es positivo → lo
      desactiva y avisa por Telegram.
    - Sugerencias informativas (tramos de score que rinden mejor) sin aplicar.
-5. **Resumen diario** por Telegram con el estado del aprendizaje.
+5. **Resumen diario** por Telegram con win rate, avg R, **IC 95%** y el
+   estado de la adaptación.
 
 Cada cambio se notifica por Telegram (🧠) y queda persistido con fecha.
 
@@ -123,16 +128,19 @@ cd bingx-15m-pro
 pip install -r requirements.txt
 copy .env.example .env        # Linux/Mac: cp .env.example .env
 
-# 1) Tests (45/45 deben pasar)
+# 1) Tests (57/57 deben pasar)
 python -m unittest discover -s tests -p "test_*.py" -v
 
 # 2) Smoke test contra la API real (solo datos públicos)
 python smoke_test.py BTC-USDT 2
 
-# 3) BACKTEST antes de confiar en nada
-python backtest.py --symbol BTC-USDT --months 12 --json informe.json
+# 3) Matemática del bot (EV, Kelly, muestras necesarias)
+python maths.py
 
-# 4) Bot en modo señales (no necesita API keys)
+# 4) BACKTEST antes de confiar en nada (con maker y Monte Carlo)
+python backtest.py --symbol BTC-USDT --months 4 --maker --mc --json informe.json
+
+# 5) Bot en modo señales (no necesita API keys)
 python main.py
 ```
 
@@ -150,6 +158,8 @@ Para probar solo algunos pares: `SYMBOL_FILTER=BTC-USDT,ETH-USDT`.
 | `MIN_SCORE` | `60` | Score mínimo para enviar señal |
 | `ADX_MIN` | `20` | Régimen mínimo (25–30 para filtrar más) |
 | `SL_ATR` / `TP1_R` / `TP2_R` | `1.5/1/2` | Distancias del plan |
+| `MAKER_FEE` | `0.0002` | Comisión maker (backtest `--maker`) |
+| `LIMIT_OFFSET_ATR` | `0.1` | Offset de la entrada límite maker sugerida |
 | `TOP_SIGNALS` | `3` | Mejores señales por ciclo (0 = todas) |
 | `MAX_SYMBOLS` | `0` | 0 = todos; N = top N por volumen 24h |
 | `UNIVERSE_MIN_VOLUME_USDT` | `0` | Volumen 24h mínimo del par (0 = sin filtro) |
